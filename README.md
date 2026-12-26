@@ -2,6 +2,8 @@
 
 A simple to-do list web app: add tasks, set due times and priorities, and keep your day organized.
 
+**Live app:** <https://lalkrishna-vp.github.io/taskflow/>
+
 The design comes from a Figma prototype: a Welcome screen, a Home task list, a Create Task form, and an End screen. The app keeps the same look (cream paper, beige blob, white brush strokes, typewriter tagline) and the same flow, with a soft fade between screens.
 
 ## Features (first version)
