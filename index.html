@@ -1,1 +1,196 @@
-__READ_FROM_DISK__
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TaskFlow — Organize your daily effortlessly</title>
+  <meta name="description" content="TaskFlow is a simple to-do list. Add tasks, set due times and priorities, and keep your day organized.">
+  <meta name="theme-color" content="#f3f4ee">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Courier+Prime:wght@400;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Shared logo -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="logo-pin" viewBox="0 0 40 44">
+        <path fill="currentColor" d="M20 2.2C10.9 2.2 3.6 9.3 3.6 18.1c0 5.5 2.9 9.9 7.4 12.7l11.3 6.5c1.7 1 3.9-.1 3.9-2.1v-4.6c0-.6.3-1.2.8-1.5 4.5-2.8 7.3-7.2 7.3-12.6C34.3 9.3 29.1 2.2 20 2.2Z"/>
+        <circle cx="19.4" cy="17.7" r="6.1" fill="var(--logo-hole)"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="app" id="app">
+    <!-- Decorative background: beige blob + white dry-brush strokes -->
+    <div class="bg" aria-hidden="true">
+      <svg viewBox="0 0 440 900" preserveAspectRatio="xMidYMin slice" focusable="false">
+        <defs>
+          <filter id="blob-rough" x="-22%" y="-22%" width="144%" height="144%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.014 0.03" numOctaves="2" seed="11" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <filter id="dry-brush" x="-25%" y="-45%" width="150%" height="190%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.2" numOctaves="2" seed="4" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="24" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+        </defs>
+        <path class="blob" filter="url(#blob-rough)" d="M 328 -30 L 470 -30 L 470 300 C 440 322 405 320 368 306 C 338 295 306 300 288 276 C 266 248 274 214 268 182 C 262 138 280 96 298 58 C 310 33 318 4 328 -30 Z"/>
+        <g class="strokes" filter="url(#dry-brush)" fill="none" stroke="#ffffff" stroke-linecap="round">
+          <path d="M 10 590 C 150 548 300 470 455 356" stroke-width="64"/>
+          <path d="M -30 730 C 130 668 300 590 472 492" stroke-width="92"/>
+          <path d="M 120 850 C 230 796 330 730 462 646" stroke-width="46"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ===== Welcome ===== -->
+    <section class="screen welcome is-active" id="screen-welcome" aria-labelledby="welcome-name">
+      <div class="hero">
+        <svg class="logo hero-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
+        <h1 class="hero-name" id="welcome-name">TaskFlow</h1>
+      </div>
+      <p class="tagline">Organize your daily<br>effortlessly</p>
+      <button class="btn btn-welcome" id="btn-get-started" type="button">Get started</button>
+    </section>
+
+    <!-- ===== Home ===== -->
+    <section class="screen home" id="screen-home" aria-labelledby="home-title" aria-hidden="true" inert>
+      <header class="topbar">
+        <div class="brand">
+          <svg class="logo brand-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
+          <span class="brand-name">TaskFlow</span>
+        </div>
+        <button class="theme-toggle" type="button" data-action="theme" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a.7.7 0 0 0-.9-.9A9.7 9.7 0 1 0 21.1 15.5a.7.7 0 0 0-.9-.9Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></g></svg>
+        </button>
+      </header>
+
+      <div class="home-body" id="home-body">
+        <h2 class="page-title" id="home-title">My Today's Tasks</h2>
+
+        <div class="progress">
+          <div class="progress-track" id="progress-bar" role="progressbar" aria-label="Completed tasks" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
+          <span class="progress-label" id="progress-label" aria-live="polite">No tasks yet</span>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Filter tasks">
+          <button type="button" role="tab" data-filter="all" aria-selected="true">All</button>
+          <button type="button" role="tab" data-filter="completed" aria-selected="false">Completed</button>
+          <button type="button" role="tab" data-filter="pending" aria-selected="false">Pending</button>
+        </div>
+
+        <div class="tools">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks" autocomplete="off">
+          </label>
+          <select id="sort" class="sort" aria-label="Sort tasks" title="Sort tasks">
+            <option value="priority">Priority</option>
+            <option value="due">Due time</option>
+            <option value="newest">Newest</option>
+          </select>
+        </div>
+
+        <div class="chips" role="group" aria-label="Filter by category">
+          <button type="button" class="chip" data-category="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-category="Study" aria-pressed="false">Study</button>
+          <button type="button" class="chip" data-category="Personal" aria-pressed="false">Personal</button>
+          <button type="button" class="chip" data-category="Work" aria-pressed="false">Work</button>
+          <button type="button" class="chip" data-category="Projects" aria-pressed="false">Projects</button>
+        </div>
+
+        <ul class="task-list" id="task-list" aria-label="Tasks"></ul>
+        <p class="empty" id="empty-state" hidden></p>
+      </div>
+
+      <div class="bottom-bar">
+        <button class="btn" id="btn-quit" type="button">Quit App...</button>
+        <button class="btn" id="btn-new-task" type="button">+ New Task</button>
+      </div>
+    </section>
+
+    <!-- ===== Create / Edit ===== -->
+    <section class="screen form-screen" id="screen-form" aria-labelledby="form-title" aria-hidden="true" inert>
+      <header class="topbar">
+        <div class="brand">
+          <svg class="logo brand-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
+          <span class="brand-name">TaskFlow</span>
+        </div>
+        <button class="theme-toggle" type="button" data-action="theme" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a.7.7 0 0 0-.9-.9A9.7 9.7 0 1 0 21.1 15.5a.7.7 0 0 0-.9-.9Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></g></svg>
+        </button>
+      </header>
+
+      <div class="form-body" id="form-body">
+        <button class="back-btn" id="btn-back" type="button" aria-label="Back to tasks">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        </button>
+        <h2 class="screen-title" id="form-title">Create New Task</h2>
+
+        <form id="task-form" novalidate autocomplete="off">
+          <div class="field">
+            <label for="f-title">Task name</label>
+            <input id="f-title" name="title" type="text" maxlength="80" required placeholder="Enter name of task">
+            <p class="field-error" id="title-error" hidden>Please enter a task name.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-desc">Task description</label>
+            <textarea id="f-desc" name="description" maxlength="240" placeholder="Enter description of task"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="f-due">Task completion time</label>
+            <input id="f-due" name="due" type="datetime-local">
+          </div>
+
+          <div class="field">
+            <label for="f-category">Task category</label>
+            <select id="f-category" name="category">
+              <option value="Study">Study</option>
+              <option value="Personal">Personal</option>
+              <option value="Work">Work</option>
+              <option value="Projects">Projects</option>
+            </select>
+          </div>
+
+          <fieldset class="field priority-field">
+            <legend>Task priority</legend>
+            <div class="priority-group">
+              <label class="check"><input type="checkbox" name="priority" value="high"><span>High</span></label>
+              <label class="check"><input type="checkbox" name="priority" value="medium"><span>Medium</span></label>
+              <label class="check"><input type="checkbox" name="priority" value="low"><span>Low</span></label>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button class="btn" id="btn-submit" type="submit">Create</button>
+            <button class="btn" id="btn-cancel" type="button">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== End ===== -->
+    <section class="screen end" id="screen-end" aria-labelledby="end-name" aria-hidden="true" inert>
+      <div class="hero">
+        <svg class="logo hero-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
+        <h2 class="hero-name" id="end-name">TaskFlow</h2>
+      </div>
+      <p class="tagline">Organize your daily<br>effortlessly</p>
+      <p class="thanks">Thank You For Using<br>Task Flow</p>
+      <p class="tip">Tip: To make a task be higher in list set its priority to high</p>
+      <button class="btn end-btn" id="btn-reopen" type="button">Back to my tasks</button>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
