@@ -1,0 +1,23 @@
+{
+  "name": "taskflow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TaskFlow to-do app: static web app and Android wrapper.",
+  "scripts": {
+    "build:web": "node scripts/copy-web.js",
+    "android:add": "npm run build:web && npx cap add android",
+    "android:assets": "npx capacitor-assets generate --android",
+    "android:sync": "npm run build:web && npx cap sync android",
+    "android:prepare": "node scripts/prepare-android.js",
+    "android:apk": "cd android && ./gradlew assembleDebug --no-daemon"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.1"
+  }
+}

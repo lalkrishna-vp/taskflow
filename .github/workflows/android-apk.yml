@@ -1,0 +1,87 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web assets
+        run: npm run build:web
+
+      - name: Add Android project
+        run: npx cap add android
+
+      - name: Generate app icon and splash screen
+        run: npm run android:assets
+
+      - name: Apply Android settings
+        run: node scripts/prepare-android.js
+
+      - name: Sync web assets and plugins
+        run: npx cap sync android
+
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug --no-daemon
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk taskflow-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskflow-debug-apk
+          path: taskflow-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<EOF
+          Direct download: https://github.com/${GITHUB_REPOSITORY}/releases/download/android-latest/taskflow-debug.apk
+
+          Debug build of TaskFlow for Android, built by GitHub Actions from commit ${GITHUB_SHA}.
+
+          On your phone, open the download link and allow installs from this source when Android asks.
+          EOF
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest taskflow-debug.apk \
+            --target "${GITHUB_SHA}" \
+            --title "TaskFlow for Android" \
+            --latest \
+            --notes-file release-notes.md

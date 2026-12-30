@@ -1,0 +1,8 @@
+node_modules/
+www/
+android/
+package-lock.json
+taskflow-debug.apk
+*.log
+.DS_Store
+release-notes.md

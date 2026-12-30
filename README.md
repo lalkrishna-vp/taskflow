@@ -31,13 +31,22 @@ The design comes from a Figma prototype: a Welcome screen, a Home task list, a C
 - All other motion uses one short, soft easing set: screen changes, task add/delete, checkbox, filter tabs, progress bar, theme switch, hover and press states.
 - With "reduce motion" turned on, the logo jumps to its place and fades are removed.
 
-## Install on a phone
+## Android app
 
-TaskFlow is a progressive web app. It has a web app manifest, icons, and a service worker, so it can be installed from the browser menu ("Add to Home screen" / "Install app") and opens offline. This is also the base for a later Android build.
+Download the APK: <https://github.com/lalkrishna-vp/taskflow/releases/download/android-latest/taskflow-debug.apk>
+
+1. Open the link on your Android phone.
+2. Open the downloaded `taskflow-debug.apk`.
+3. If Android asks, allow installs from this source, then tap **Install**.
+4. Open **TaskFlow**. It works without internet and keeps tasks on the phone.
+
+The APK is built by GitHub Actions on every push to `main` (`.github/workflows/android-apk.yml`) and attached to the `android-latest` release, so no GitHub login is needed to download it. It uses Capacitor to run the same HTML, CSS and JavaScript inside an Android app. The package id is `com.lalkrishna.taskflow`, and it supports Android 8 and newer.
+
+The APK is a debug build: it is signed with a debug key and is not a Play Store release. The app icon and splash screen come from the files in `assets/`, and `scripts/prepare-android.js` sets the splash and background colors. The Android build tools are not needed on your computer.
 
 ## Tech
 
-Plain HTML, CSS, and JavaScript. No build step, no backend.
+Plain HTML, CSS, and JavaScript, plus a Capacitor Android wrapper. No build step for the web app and no backend. Fonts are stored in `fonts/`, so both the website and the Android app work offline.
 
 ## Run it locally
 
