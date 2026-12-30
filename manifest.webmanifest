@@ -1,0 +1,16 @@
+{
+  "name": "TaskFlow — To-do list",
+  "short_name": "TaskFlow",
+  "description": "A simple to-do list. Add tasks, set due times and priorities, and keep your day organized.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f4ee",
+  "theme_color": "#f3f4ee",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
