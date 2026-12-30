@@ -17,6 +17,13 @@
   const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
+  /* Native Android wrapper (Capacitor). On the web these are all null. */
+  const cap = window.Capacitor;
+  const isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+  const nativePlugins = isNative && cap.Plugins ? cap.Plugins : {};
+  const nativeApp = nativePlugins.App || null;
+  const nativeBars = nativePlugins.SystemBars || null;
+
   /* ---------- date helpers ---------- */
   const pad = (n) => String(n).padStart(2, '0');
   function toLocalInput(date) {
@@ -172,6 +179,16 @@
     });
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', value === 'dark' ? '#1c1b18' : '#f3f4ee');
+    // Match the Android status and navigation bar icons to the app theme.
+    if (nativeBars && typeof nativeBars.setStyle === 'function') {
+      const style = value === 'dark' ? 'DARK' : 'LIGHT';
+      ['StatusBar', 'NavigationBar'].forEach((bar) => {
+        try {
+          const call = nativeBars.setStyle({ style, bar });
+          if (call && typeof call.catch === 'function') call.catch(() => {});
+        } catch (err) { /* bars are cosmetic; keep the app usable */ }
+      });
+    }
     try { localStorage.setItem(THEME_KEY, value); } catch (err) { /* ignore */ }
   }
   function toggleTheme() {
@@ -791,6 +808,35 @@
     }
   });
 
+  /* ---------- Android hardware back button ---------- */
+  function handleNativeBack() {
+    // First press closes the keyboard when a field is focused.
+    const active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) {
+      active.blur();
+      return;
+    }
+    if (ui.screen === 'form') { closeForm(); return; }
+    if (ui.screen === 'end') { showScreen('home'); return; }
+    if (nativeApp && typeof nativeApp.exitApp === 'function') {
+      try {
+        const call = nativeApp.exitApp();
+        if (call && typeof call.catch === 'function') call.catch(() => {});
+      } catch (err) { /* ignore */ }
+    }
+  }
+
+  if (nativeApp && typeof nativeApp.addListener === 'function') {
+    try {
+      nativeApp.addListener('backButton', handleNativeBack);
+      nativeApp.addListener('appStateChange', (state) => {
+        if (state && state.isActive) checkReminders();
+      });
+    } catch (err) {
+      console.warn('TaskFlow: native listeners did not attach', err);
+    }
+  }
+
   /* ---------- init ---------- */
   Object.entries(screenEls).forEach(([key, el]) => {
     const on = key === 'welcome';
@@ -806,7 +852,8 @@
   setTimeout(checkReminders, 4000);
 
   /* ---------- offline / installable ---------- */
-  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  // The Android app loads its files from the APK, so it does not need a service worker.
+  if (!isNative && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch((err) => {
         console.warn('TaskFlow: service worker did not register', err);
