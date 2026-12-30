@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><mask id="pin-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="44"><rect x="0" y="0" width="40" height="44" fill="#fff"/><circle cx="19.4" cy="17.7" r="6.1" fill="#000"/></mask></defs>
+  
+  <g transform="translate(512 507) scale(16.8091) translate(-19.4 -19.75)"><path fill="#111110" mask="url(#pin-hole)" d="M20 2.2C10.9 2.2 3.6 9.3 3.6 18.1c0 5.5 2.9 9.9 7.4 12.7l11.3 6.5c1.7 1 3.9-.1 3.9-2.1v-4.6c0-.6.3-1.2.8-1.5 4.5-2.8 7.3-7.2 7.3-12.6C34.3 9.3 29.1 2.2 20 2.2Z"/></g>
+</svg>

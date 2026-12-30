@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><mask id="pin-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="44"><rect x="0" y="0" width="40" height="44" fill="#fff"/><circle cx="19.4" cy="17.7" r="6.1" fill="#000"/></mask></defs>
+  
+  <rect width="1024" height="1024" fill="#f3f4ee"/>
+  <path fill="#c0b59f" transform="scale(1.00000)" d="M 700 -60 C 810 60 1080 90 1075 350 C 1055 510 900 600 745 565 C 625 540 565 435 590 305 C 610 200 655 80 700 -60 Z"/>
+</svg>

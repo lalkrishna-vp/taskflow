@@ -1,5 +1,5 @@
 /* TaskFlow service worker: app shell cached for offline use. */
-const CACHE = 'taskflow-v3';
+const CACHE = 'taskflow-v4';
 const CORE = [
   './',
   './index.html',
@@ -9,10 +9,7 @@ const CORE = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png',
-  './fonts/archivo-latin-var.woff2',
-  './fonts/courier-prime-latin-400.woff2',
-  './fonts/courier-prime-latin-700.woff2'
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {

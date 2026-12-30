@@ -6,6 +6,7 @@
   "scripts": {
     "build:web": "node scripts/copy-web.js",
     "android:add": "npm run build:web && npx cap add android",
+    "android:fonts": "node scripts/offline-fonts.js",
     "android:assets": "npx capacitor-assets generate --android",
     "android:sync": "npm run build:web && npx cap sync android",
     "android:prepare": "node scripts/prepare-android.js",

@@ -13,10 +13,7 @@ const files = [
   'favicon.svg',
   'icon-192.png',
   'icon-512.png',
-  'icon-maskable-512.png',
-  'fonts/archivo-latin-var.woff2',
-  'fonts/courier-prime-latin-400.woff2',
-  'fonts/courier-prime-latin-700.woff2'
+  'icon-maskable-512.png'
 ];
 
 fs.rmSync(out, { recursive: true, force: true });

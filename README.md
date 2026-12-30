@@ -42,11 +42,11 @@ Download the APK: <https://github.com/lalkrishna-vp/taskflow/releases/download/a
 
 The APK is built by GitHub Actions on every push to `main` (`.github/workflows/android-apk.yml`) and attached to the `android-latest` release, so no GitHub login is needed to download it. It uses Capacitor to run the same HTML, CSS and JavaScript inside an Android app. The package id is `com.lalkrishna.taskflow`, and it supports Android 8 and newer.
 
-The APK is a debug build: it is signed with a debug key and is not a Play Store release. The app icon and splash screen come from the files in `assets/`, and `scripts/prepare-android.js` sets the splash and background colors. The Android build tools are not needed on your computer.
+The APK is a debug build: it is signed with a debug key and is not a Play Store release. The app icon and splash screen come from the SVG files in `assets/`, and `scripts/prepare-android.js` sets the splash and background colors. The build downloads the Archivo and Courier Prime fonts into the APK (`scripts/offline-fonts.js`), so the Android app looks the same without internet. The Android build tools are not needed on your computer.
 
 ## Tech
 
-Plain HTML, CSS, and JavaScript, plus a Capacitor Android wrapper. No build step for the web app and no backend. Fonts are stored in `fonts/`, so both the website and the Android app work offline.
+Plain HTML, CSS, and JavaScript, plus a Capacitor Android wrapper. No build step for the web app and no backend. The website loads its fonts from Google Fonts; the Android build bundles them inside the APK.
 
 ## Run it locally
 
