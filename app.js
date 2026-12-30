@@ -7,10 +7,15 @@
   const CATEGORIES = ['Study', 'Personal', 'Work', 'Projects'];
   const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
   const PRIORITY_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
+  const REPEATS = ['none', 'daily', 'weekly', 'monthly'];
+  const REPEAT_LABEL = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
+  const FILTER_ORDER = ['all', 'completed', 'pending'];
+  const LOGO_MS = 560;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   /* ---------- date helpers ---------- */
   const pad = (n) => String(n).padStart(2, '0');
@@ -42,8 +47,36 @@
     const d = parseDue(task.due);
     return !!d && d.getTime() < Date.now();
   }
+  function advanceDue(dueValue, repeat) {
+    const d = (parseDue(dueValue) || new Date());
+    const step = (date) => {
+      if (repeat === 'daily') date.setDate(date.getDate() + 1);
+      else if (repeat === 'weekly') date.setDate(date.getDate() + 7);
+      else date.setMonth(date.getMonth() + 1);
+    };
+    step(d);
+    let guard = 0;
+    while (d.getTime() <= Date.now() && guard++ < 500) step(d);
+    return toLocalInput(d);
+  }
 
   /* ---------- storage ---------- */
+  const newId = () => (window.crypto && typeof window.crypto.randomUUID === 'function'
+    ? window.crypto.randomUUID()
+    : 't-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
+
+  function normalizeSteps(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((s) => s && typeof s.text === 'string' && s.text.trim())
+      .slice(0, 20)
+      .map((s) => ({
+        id: String(s.id || newId()),
+        text: s.text.trim().slice(0, 80),
+        done: !!s.done
+      }));
+  }
+
   function normalizeTask(t) {
     return {
       id: String(t.id),
@@ -52,6 +85,8 @@
       due: typeof t.due === 'string' ? t.due : '',
       priority: Object.prototype.hasOwnProperty.call(PRIORITY_RANK, t.priority) ? t.priority : 'medium',
       category: CATEGORIES.includes(t.category) ? t.category : 'Personal',
+      repeat: REPEATS.includes(t.repeat) ? t.repeat : 'none',
+      steps: normalizeSteps(t.steps),
       completed: !!t.completed,
       createdAt: Number(t.createdAt) || Date.now(),
       completedAt: t.completedAt || null
@@ -83,6 +118,8 @@
       due,
       priority,
       category,
+      repeat: 'none',
+      steps: [],
       completed: false,
       createdAt: now - (rows.length - i) * 60000,
       completedAt: null
@@ -114,11 +151,6 @@
       console.warn('TaskFlow: could not read saved tasks', err);
       return [];
     }
-  }
-
-  function newId() {
-    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
-    return 't-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   }
 
   let tasks = loadTasks();
@@ -159,17 +191,22 @@
   const emptyEl = $('#empty-state');
   const searchEl = $('#search');
   const sortEl = $('#sort');
+  const segmentedEl = $('.segmented');
   const formEl = $('#task-form');
   const fTitle = $('#f-title');
   const fDesc = $('#f-desc');
   const fDue = $('#f-due');
   const fCategory = $('#f-category');
+  const fRepeat = $('#f-repeat');
   const formTitleEl = $('#form-title');
   const submitBtn = $('#btn-submit');
   const titleError = $('#title-error');
   const priorityInputs = $$('input[name="priority"]');
   const toastEl = $('#toast');
   const formBody = $('#form-body');
+  const stepsEditEl = $('#steps-edit');
+  const addStepBtn = $('#btn-add-step');
+  const flyLogo = $('#fly-logo');
 
   const ui = {
     screen: 'welcome',
@@ -179,6 +216,9 @@
     sort: 'priority',
     editingId: null
   };
+  let lastNewId = null;
+  const expandedSteps = new Set();
+  const reminded = new Set();
 
   /* ---------- screen flow ---------- */
   function showScreen(name) {
@@ -198,10 +238,79 @@
     }
   }
 
+  /* ---------- welcome -> home: one logo that moves ---------- */
+  let logoFlying = false;
+
+  function playWelcomeToHome() {
+    if (logoFlying) return;
+    const home = screenEls.home;
+    const welcome = screenEls.welcome;
+    const fromEl = $('.hero-logo', welcome);
+    if (!fromEl || reduceMotion.matches) {
+      home.classList.remove('is-entering');
+      showScreen('home');
+      return;
+    }
+
+    const fromRect = fromEl.getBoundingClientRect();
+
+    // Hide the welcome parts with a soft fade; prepare home with its parts waiting.
+    welcome.classList.add('is-leaving');
+    home.classList.add('is-entering');
+    showScreen('home');
+
+    const toRect = $('.brand-logo', home).getBoundingClientRect();
+    if (!fromRect.width || !toRect.width) {
+      home.classList.remove('is-entering');
+      return;
+    }
+
+    logoFlying = true;
+    flyLogo.style.left = fromRect.left + 'px';
+    flyLogo.style.top = fromRect.top + 'px';
+    flyLogo.style.width = fromRect.width + 'px';
+    flyLogo.style.height = fromRect.height + 'px';
+    flyLogo.style.transform = 'translate(0px, 0px) scale(1, 1)';
+    flyLogo.style.opacity = '1';
+    flyLogo.style.transition = 'none';
+    flyLogo.classList.add('is-flying');
+
+    const dx = toRect.left - fromRect.left;
+    const dy = toRect.top - fromRect.top;
+    const sx = toRect.width / fromRect.width;
+    const sy = toRect.height / fromRect.height;
+
+    // Start the flight on the next frame so the start state is painted.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        flyLogo.style.transition = `transform ${LOGO_MS}ms cubic-bezier(.32, .06, .2, 1)`;
+        flyLogo.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+      });
+    });
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      logoFlying = false;
+      flyLogo.classList.remove('is-flying');
+      flyLogo.style.transition = '';
+      flyLogo.removeEventListener('transitionend', onEnd);
+      welcome.classList.remove('is-leaving');
+      home.classList.remove('is-entering');
+      home.dataset.landed = '1';
+    };
+    const onEnd = (e) => { if (e.target === flyLogo && e.propertyName === 'transform') finish(); };
+    flyLogo.addEventListener('transitionend', onEnd);
+    setTimeout(finish, LOGO_MS + 140);
+  }
+
   /* ---------- rendering ---------- */
   const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>';
   const ICON_PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 3 3"/></svg>';
   const ICON_TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.8h6V7M6.5 7l.8 12.2h9.4L17.5 7M10 11v5M14 11v5"/></svg>';
+  const ICON_CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+  const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
   function renderProgress() {
     const total = tasks.length;
@@ -219,7 +328,7 @@
       if (ui.filter === 'pending' && t.completed) return false;
       if (ui.category !== 'all' && t.category !== ui.category) return false;
       if (q) {
-        const hay = `${t.title} ${t.description} ${t.category}`.toLowerCase();
+        const hay = `${t.title} ${t.description} ${t.category} ${t.steps.map((s) => s.text).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -244,6 +353,20 @@
     return filtered.sort(sorters[ui.sort] || byPriority);
   }
 
+  function stepsHtml(t) {
+    if (!t.steps.length) return '';
+    const done = t.steps.filter((s) => s.done).length;
+    const open = expandedSteps.has(t.id);
+    const rows = t.steps.map((s) => `<li class="step${s.done ? ' is-done' : ''}" data-step="${esc(s.id)}">
+        <button class="step-check" type="button" role="checkbox" aria-checked="${s.done}" data-action="step" data-step="${esc(s.id)}" aria-label="Mark step ${s.done ? 'not done' : 'done'}: ${esc(s.text)}">${ICON_CHECK}</button>
+        <span class="step-text">${esc(s.text)}</span>
+      </li>`).join('');
+    return `<div class="task-steps">
+      <button class="steps-toggle" type="button" data-action="steps" aria-expanded="${open}">${ICON_CHEVRON}<span>${done} of ${t.steps.length} steps</span></button>
+      <ul class="steps-list"${open ? '' : ' hidden'}>${rows}</ul>
+    </div>`;
+  }
+
   function taskHtml(t) {
     const due = formatDue(t.due);
     const overdue = isOverdue(t);
@@ -253,12 +376,15 @@
     }
     meta.push(`<span class="meta-cat">${esc(t.category)}</span>`);
     meta.push(`<span class="meta-pri pri-${t.priority}"><i></i>${PRIORITY_LABEL[t.priority]}</span>`);
-    return `<li class="task${t.completed ? ' is-done' : ''}" data-id="${esc(t.id)}">
+    if (t.repeat !== 'none') meta.push(`<span class="meta-repeat">${REPEAT_LABEL[t.repeat]}</span>`);
+    const cls = `task${t.completed ? ' is-done' : ''}${t.id === lastNewId ? ' is-new' : ''}`;
+    return `<li class="${cls}" data-id="${esc(t.id)}">
       <button class="task-check" type="button" role="checkbox" aria-checked="${t.completed}" data-action="toggle" aria-label="${t.completed ? 'Mark as pending' : 'Mark as complete'}: ${esc(t.title)}">${ICON_CHECK}</button>
       <div class="task-main">
         <p class="task-title">${esc(t.title)}</p>
         ${t.description ? `<p class="task-desc">${esc(t.description)}</p>` : ''}
         <p class="task-meta">${meta.join('')}</p>
+        ${stepsHtml(t)}
       </div>
       <div class="task-actions">
         <button class="mini-btn" type="button" data-action="edit" aria-label="Edit task: ${esc(t.title)}">${ICON_PENCIL}</button>
@@ -270,6 +396,7 @@
   function renderTaskList() {
     const items = visibleTasks();
     listEl.innerHTML = items.map(taskHtml).join('');
+    lastNewId = null;
     const isEmpty = items.length === 0;
     emptyEl.hidden = !isEmpty;
     if (isEmpty) {
@@ -284,39 +411,114 @@
     renderTaskList();
     $$('#screen-home .segmented button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === ui.filter)));
     $$('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.category === ui.category)));
-    searchEl.value = ui.query;
+    if (segmentedEl) segmentedEl.style.setProperty('--seg-index', String(Math.max(0, FILTER_ORDER.indexOf(ui.filter))));
+    if (searchEl.value !== ui.query) searchEl.value = ui.query;
     sortEl.value = ui.sort;
   }
 
   /* ---------- task actions ---------- */
   const findTask = (id) => tasks.find((t) => t.id === id);
+  const rowFor = (id) => $$('.task', listEl).find((r) => r.dataset.id === id) || null;
+
+  function updateRow(row, t) {
+    row.classList.toggle('is-done', t.completed);
+    const check = $('.task-check', row);
+    if (check) {
+      check.setAttribute('aria-checked', String(t.completed));
+      check.setAttribute('aria-label', `${t.completed ? 'Mark as pending' : 'Mark as complete'}: ${t.title}`);
+    }
+  }
+
+  function makeNextRepeat(t) {
+    const { id, completed, completedAt, createdAt, ...rest } = t;
+    return {
+      ...rest,
+      id: newId(),
+      due: advanceDue(t.due, t.repeat),
+      steps: t.steps.map((s) => ({ id: newId(), text: s.text, done: false })),
+      completed: false,
+      completedAt: null,
+      createdAt: Date.now()
+    };
+  }
 
   function toggleTask(id) {
     const t = findTask(id);
     if (!t) return;
     t.completed = !t.completed;
     t.completedAt = t.completed ? Date.now() : null;
+    let nextTask = null;
+    if (t.completed && t.repeat !== 'none') {
+      nextTask = makeNextRepeat(t);
+      tasks.push(nextTask);
+    }
     saveTasks();
     renderProgress();
-    renderTaskList();
+
+    const row = rowFor(id);
+    const stillVisible = visibleTasks().some((v) => v.id === id);
+
+    if (nextTask) {
+      lastNewId = nextTask.id;
+      renderTaskList();
+      showToast(`Repeats · next ${formatDue(nextTask.due)}`);
+    } else if (row && stillVisible) {
+      updateRow(row, t);
+    } else {
+      renderTaskList();
+    }
   }
 
   function deleteTask(id) {
+    const row = rowFor(id);
+    if (row && row.classList.contains('is-leaving')) return;
     const idx = tasks.findIndex((t) => t.id === id);
     if (idx === -1) return;
     const [removed] = tasks.splice(idx, 1);
     saveTasks();
     renderProgress();
-    renderTaskList();
-    showToast('Task deleted', {
-      label: 'Undo',
-      onClick: () => {
-        tasks.splice(Math.min(idx, tasks.length), 0, removed);
-        saveTasks();
-        renderProgress();
-        renderTaskList();
-      }
-    });
+
+    const finish = () => {
+      renderTaskList();
+      showToast('Task deleted', {
+        label: 'Undo',
+        onClick: () => {
+          tasks.splice(Math.min(idx, tasks.length), 0, removed);
+          saveTasks();
+          renderProgress();
+          lastNewId = removed.id;
+          renderTaskList();
+        }
+      });
+    };
+
+    if (row && !reduceMotion.matches) {
+      row.style.height = row.getBoundingClientRect().height + 'px';
+      void row.offsetHeight;
+      row.classList.add('is-leaving');
+      row.style.height = '0px';
+      setTimeout(finish, 230);
+    } else {
+      finish();
+    }
+  }
+
+  function toggleStep(taskId, stepId, btn) {
+    const t = findTask(taskId);
+    if (!t) return;
+    const step = t.steps.find((s) => s.id === stepId);
+    if (!step) return;
+    step.done = !step.done;
+    saveTasks();
+    const li = btn.closest('.step');
+    if (li) li.classList.toggle('is-done', step.done);
+    btn.setAttribute('aria-checked', String(step.done));
+    btn.setAttribute('aria-label', `Mark step ${step.done ? 'not done' : 'done'}: ${step.text}`);
+    const row = rowFor(taskId);
+    if (row) {
+      const toggle = $('.steps-toggle span', row);
+      if (toggle) toggle.textContent = `${t.steps.filter((s) => s.done).length} of ${t.steps.length} steps`;
+    }
   }
 
   /* ---------- toast ---------- */
@@ -342,7 +544,31 @@
       toastEl.appendChild(btn);
     }
     toastEl.classList.add('is-visible');
-    toastTimer = setTimeout(hideToast, action ? 5000 : 2200);
+    toastTimer = setTimeout(hideToast, action ? 5000 : 2400);
+  }
+
+  /* ---------- due reminders (gentle, in-app) ---------- */
+  function markPastAsReminded() {
+    const now = Date.now();
+    tasks.forEach((t) => {
+      const d = parseDue(t.due);
+      if (d && d.getTime() <= now) reminded.add(t.id);
+    });
+  }
+  function checkReminders() {
+    const now = Date.now();
+    for (const t of tasks) {
+      if (t.completed || reminded.has(t.id)) continue;
+      const d = parseDue(t.due);
+      if (d && d.getTime() <= now) {
+        reminded.add(t.id);
+        showToast(`Due now · ${t.title}`, {
+          label: 'Done',
+          onClick: () => toggleTask(t.id)
+        });
+        return;
+      }
+    }
   }
 
   /* ---------- form ---------- */
@@ -358,6 +584,24 @@
     fTitle.removeAttribute('aria-invalid');
   }
 
+  let editingSteps = [];
+  function renderStepsEditor(focusId) {
+    stepsEditEl.innerHTML = editingSteps.map((s, i) => `<li class="step-row" data-step="${esc(s.id)}">
+        <input type="text" maxlength="80" value="${esc(s.text)}" placeholder="Step ${i + 1}" aria-label="Step ${i + 1}">
+        <button class="step-remove" type="button" aria-label="Remove step ${i + 1}">${ICON_X}</button>
+      </li>`).join('');
+    if (focusId) {
+      const row = $$('.step-row', stepsEditEl).find((r) => r.dataset.step === focusId);
+      if (row) $('input', row).focus({ preventScroll: false });
+    }
+  }
+  function addStep() {
+    if (editingSteps.length >= 12) return;
+    const step = { id: newId(), text: '', done: false };
+    editingSteps.push(step);
+    renderStepsEditor(step.id);
+  }
+
   function openForm(id = null) {
     const t = id ? findTask(id) : null;
     if (id && !t) return;
@@ -368,18 +612,34 @@
     fDesc.value = t ? t.description : '';
     fDue.value = t ? t.due : '';
     fCategory.value = t ? t.category : (ui.category !== 'all' ? ui.category : 'Personal');
+    fRepeat.value = t ? t.repeat : 'none';
     setPriority(t ? t.priority : 'medium');
+    editingSteps = t ? t.steps.map((s) => ({ ...s })) : [];
+    renderStepsEditor();
     clearTitleError();
     showScreen('form');
     formBody.scrollTop = 0;
     setTimeout(() => {
       if (ui.screen === 'form') fTitle.focus({ preventScroll: true });
-    }, 220);
+    }, 260);
   }
 
   function closeForm() {
     ui.editingId = null;
     showScreen('home');
+  }
+
+  function collectSteps() {
+    const known = new Map(editingSteps.map((s) => [s.id, s]));
+    return $$('.step-row', stepsEditEl)
+      .map((row) => {
+        const input = $('input', row);
+        const text = input.value.trim().replace(/\s+/g, ' ').slice(0, 80);
+        if (!text) return null;
+        const prev = known.get(row.dataset.step);
+        return { id: row.dataset.step, text, done: !!(prev && prev.done) };
+      })
+      .filter(Boolean);
   }
 
   formEl.addEventListener('submit', (e) => {
@@ -396,7 +656,9 @@
       description: fDesc.value.trim(),
       due: fDue.value || '',
       priority: checkedPriority() || 'medium',
-      category: CATEGORIES.includes(fCategory.value) ? fCategory.value : 'Personal'
+      category: CATEGORIES.includes(fCategory.value) ? fCategory.value : 'Personal',
+      repeat: REPEATS.includes(fRepeat.value) ? fRepeat.value : 'none',
+      steps: collectSteps()
     };
     if (ui.editingId) {
       const t = findTask(ui.editingId);
@@ -405,17 +667,21 @@
       saveTasks();
       closeForm();
       showToast('Task updated');
+      setTimeout(checkReminders, 1200);
     } else {
-      tasks.push({
+      const created = {
         id: newId(),
         completed: false,
         createdAt: Date.now(),
         completedAt: null,
         ...payload
-      });
+      };
+      tasks.push(created);
       saveTasks();
+      lastNewId = created.id;
       closeForm();
       showToast('Task created');
+      setTimeout(checkReminders, 1200);
     }
   });
 
@@ -431,8 +697,33 @@
 
   fTitle.addEventListener('input', clearTitleError);
 
+  addStepBtn.addEventListener('click', addStep);
+
+  stepsEditEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.step-remove');
+    if (!btn) return;
+    const row = btn.closest('.step-row');
+    if (!row) return;
+    editingSteps = editingSteps.filter((s) => s.id !== row.dataset.step);
+    renderStepsEditor();
+  });
+
+  stepsEditEl.addEventListener('input', (e) => {
+    const row = e.target.closest('.step-row');
+    if (!row) return;
+    const step = editingSteps.find((s) => s.id === row.dataset.step);
+    if (step) step.text = e.target.value;
+  });
+
+  stepsEditEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('input')) {
+      e.preventDefault();
+      addStep();
+    }
+  });
+
   /* ---------- events ---------- */
-  $('#btn-get-started').addEventListener('click', () => showScreen('home'));
+  $('#btn-get-started').addEventListener('click', playWelcomeToHome);
   $('#btn-new-task').addEventListener('click', () => openForm());
   $('#btn-back').addEventListener('click', closeForm);
   $('#btn-cancel').addEventListener('click', closeForm);
@@ -474,6 +765,23 @@
     if (action === 'toggle') toggleTask(id);
     else if (action === 'edit') openForm(id);
     else if (action === 'delete') deleteTask(id);
+    else if (action === 'steps') {
+      const list = $('.steps-list', row);
+      if (!list) return;
+      const open = list.hidden;
+      list.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        list.classList.remove('is-opening');
+        void list.offsetWidth;
+        list.classList.add('is-opening');
+        expandedSteps.add(id);
+      } else {
+        expandedSteps.delete(id);
+      }
+    } else if (action === 'step') {
+      toggleStep(id, btn.dataset.step, btn);
+    }
   });
 
   document.addEventListener('keydown', (e) => {
@@ -492,4 +800,17 @@
   });
   ui.screen = 'welcome';
   renderHome();
+
+  markPastAsReminded();
+  setInterval(checkReminders, 15000);
+  setTimeout(checkReminders, 4000);
+
+  /* ---------- offline / installable ---------- */
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('TaskFlow: service worker did not register', err);
+      });
+    });
+  }
 })();
