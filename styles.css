@@ -1,29 +1,5 @@
 /* ============ TaskFlow styles ============ */
 
-/* Fonts are bundled with the app so it works and looks the same offline. */
-@font-face {
-  font-family: "Archivo";
-  font-style: normal;
-  font-weight: 500 900;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("fonts/archivo-latin-var.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Courier Prime";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("fonts/courier-prime-latin-400.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Courier Prime";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("fonts/courier-prime-latin-700.woff2") format("woff2");
-}
-
 :root {
   --bg: #f3f4ee;
   --outer: #e6e2d8;
