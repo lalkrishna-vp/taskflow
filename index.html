@@ -6,7 +6,14 @@
   <title>TaskFlow — Organize your daily effortlessly</title>
   <meta name="description" content="TaskFlow is a simple to-do list. Add tasks, set due times and priorities, and keep your day organized.">
   <meta name="theme-color" content="#f3f4ee">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TaskFlow">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Courier+Prime:wght@400;700&display=swap">
@@ -48,12 +55,14 @@
 
     <!-- ===== Welcome ===== -->
     <section class="screen welcome is-active" id="screen-welcome" aria-labelledby="welcome-name">
-      <div class="hero">
-        <svg class="logo hero-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
-        <h1 class="hero-name" id="welcome-name">TaskFlow</h1>
+      <div class="welcome-inner">
+        <div class="hero">
+          <svg class="logo hero-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
+          <h1 class="hero-name" id="welcome-name">TaskFlow</h1>
+        </div>
+        <p class="tagline">Organize your daily<br>effortlessly</p>
+        <button class="btn btn-welcome" id="btn-get-started" type="button">Get started</button>
       </div>
-      <p class="tagline">Organize your daily<br>effortlessly</p>
-      <button class="btn btn-welcome" id="btn-get-started" type="button">Get started</button>
     </section>
 
     <!-- ===== Home ===== -->
@@ -159,6 +168,16 @@
             </select>
           </div>
 
+          <div class="field">
+            <label for="f-repeat">Repeat</label>
+            <select id="f-repeat" name="repeat">
+              <option value="none">Does not repeat</option>
+              <option value="daily">Every day</option>
+              <option value="weekly">Every week</option>
+              <option value="monthly">Every month</option>
+            </select>
+          </div>
+
           <fieldset class="field priority-field">
             <legend>Task priority</legend>
             <div class="priority-group">
@@ -167,6 +186,12 @@
               <label class="check"><input type="checkbox" name="priority" value="low"><span>Low</span></label>
             </div>
           </fieldset>
+
+          <div class="field">
+            <span class="field-label" id="steps-label">Steps (optional)</span>
+            <ul class="steps-edit" id="steps-edit" aria-labelledby="steps-label"></ul>
+            <button class="add-step" id="btn-add-step" type="button">+ Add step</button>
+          </div>
 
           <div class="form-actions">
             <button class="btn" id="btn-submit" type="submit">Create</button>
@@ -178,15 +203,20 @@
 
     <!-- ===== End ===== -->
     <section class="screen end" id="screen-end" aria-labelledby="end-name" aria-hidden="true" inert>
-      <div class="hero">
-        <svg class="logo hero-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
-        <h2 class="hero-name" id="end-name">TaskFlow</h2>
+      <div class="welcome-inner">
+        <div class="hero">
+          <svg class="logo hero-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
+          <h2 class="hero-name" id="end-name">TaskFlow</h2>
+        </div>
+        <p class="tagline">Organize your daily<br>effortlessly</p>
+        <p class="thanks">Thank You For Using<br>Task Flow</p>
+        <p class="tip">Tip: To make a task be higher in list set its priority to high</p>
+        <button class="btn end-btn" id="btn-reopen" type="button">Back to my tasks</button>
       </div>
-      <p class="tagline">Organize your daily<br>effortlessly</p>
-      <p class="thanks">Thank You For Using<br>Task Flow</p>
-      <p class="tip">Tip: To make a task be higher in list set its priority to high</p>
-      <button class="btn end-btn" id="btn-reopen" type="button">Back to my tasks</button>
     </section>
+
+    <!-- Flying logo for the shared-element transition -->
+    <svg class="logo fly-logo" id="fly-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
