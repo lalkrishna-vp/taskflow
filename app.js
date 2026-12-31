@@ -10,7 +10,7 @@
   const REPEATS = ['none', 'daily', 'weekly', 'monthly'];
   const REPEAT_LABEL = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' };
   const FILTER_ORDER = ['all', 'completed', 'pending'];
-  const LOGO_MS = 560;
+  const LOGO_MS = 420;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -138,6 +138,8 @@
     }
   }
 
+
+
   let tasks = loadTasks();
 
   /* ---------- theme ---------- */
@@ -236,6 +238,8 @@
   /* ---------- welcome -> home: one logo that moves ---------- */
   let logoFlying = false;
 
+  let logoTimer = 0;
+
   function playWelcomeToHome() {
     if (logoFlying) return;
     const home = screenEls.home;
@@ -288,8 +292,10 @@
       if (done) return;
       done = true;
       logoFlying = false;
+      clearTimeout(logoTimer);
       flyLogo.classList.remove('is-flying');
       flyLogo.style.transition = '';
+      flyLogo.style.transform = '';
       flyLogo.removeEventListener('transitionend', onEnd);
       welcome.classList.remove('is-leaving');
       home.classList.remove('is-entering');
@@ -297,7 +303,7 @@
     };
     const onEnd = (e) => { if (e.target === flyLogo && e.propertyName === 'transform') finish(); };
     flyLogo.addEventListener('transitionend', onEnd);
-    setTimeout(finish, LOGO_MS + 140);
+    logoTimer = setTimeout(finish, LOGO_MS + 120);
   }
 
   /* ---------- rendering ---------- */
@@ -311,23 +317,30 @@
     const total = tasks.length;
     const done = tasks.filter((t) => t.completed).length;
     const pct = total ? Math.round((done / total) * 100) : 0;
-    $('#progress-fill').style.width = pct + '%';
+    // Scale the fill (GPU friendly) instead of animating its width (layout).
+    $('#progress-fill').style.transform = `scaleX(${total ? done / total : 0})`;
     $('#progress-bar').setAttribute('aria-valuenow', String(pct));
     $('#progress-label').textContent = total ? `${done} of ${total} done` : 'No tasks yet';
   }
 
-  function visibleTasks() {
+  function hasActiveFilter() {
+    return ui.filter !== 'all' || ui.category !== 'all' || ui.query.trim() !== '';
+  }
+
+  function matchesFilters(t) {
+    if (ui.filter === 'completed' && !t.completed) return false;
+    if (ui.filter === 'pending' && t.completed) return false;
+    if (ui.category !== 'all' && t.category !== ui.category) return false;
     const q = ui.query.trim().toLowerCase();
-    const filtered = tasks.filter((t) => {
-      if (ui.filter === 'completed' && !t.completed) return false;
-      if (ui.filter === 'pending' && t.completed) return false;
-      if (ui.category !== 'all' && t.category !== ui.category) return false;
-      if (q) {
-        const hay = `${t.title} ${t.description} ${t.category} ${t.steps.map((s) => s.text).join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    if (q) {
+      const hay = `${t.title} ${t.description} ${t.category} ${t.steps.map((s) => s.text).join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  function visibleTasks() {
+    const filtered = tasks.filter(matchesFilters);
 
     const dueValue = (t) => {
       const d = parseDue(t.due);
@@ -388,39 +401,61 @@
     </li>`;
   }
 
+  let emptyCopy = '';
+  function renderEmptyState(isEmpty) {
+    emptyEl.hidden = !isEmpty;
+    if (!isEmpty) {
+      emptyCopy = '';
+      emptyEl.classList.remove('is-in');
+      return;
+    }
+    // A filter that hides every task must say so, even when there are no tasks yet.
+    const filtered = hasActiveFilter();
+    const title = filtered ? 'No tasks match this filter.' : 'Nothing here yet.';
+    const sub = filtered ? 'Try another filter or clear it.' : 'Tap + New Task to write down your first one.';
+    $('.empty-title', emptyEl).textContent = title;
+    $('.empty-sub', emptyEl).textContent = sub;
+    const key = title + '|' + sub;
+    if (emptyCopy !== key) {
+      emptyCopy = key;
+      emptyEl.classList.remove('is-in');
+      void emptyEl.offsetWidth;
+      if (!emptyEl.hidden) emptyEl.classList.add('is-in');
+    }
+  }
+
   function renderTaskList() {
     const items = visibleTasks();
     listEl.innerHTML = items.map(taskHtml).join('');
     lastNewId = null;
-    const isEmpty = items.length === 0;
-    emptyEl.hidden = !isEmpty;
-    if (isEmpty) {
-      const none = tasks.length === 0;
-      $('.empty-title', emptyEl).textContent = none ? 'Nothing here yet.' : 'No tasks match this view.';
-      $('.empty-sub', emptyEl).textContent = none
-        ? 'Tap + New Task to write down your first one.'
-        : 'Try another filter or search.';
-      emptyEl.classList.remove('is-in');
-      if (none) {
-        void emptyEl.offsetWidth;
-        emptyEl.classList.add('is-in');
-      }
-    }
+    renderEmptyState(items.length === 0);
+  }
+
+  function renderSegmented() {
+    $$('#screen-home .segmented button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === ui.filter)));
+    if (segmentedEl) segmentedEl.style.setProperty('--seg-index', String(Math.max(0, FILTER_ORDER.indexOf(ui.filter))));
+  }
+
+  function renderChips() {
+    $$('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.category === ui.category)));
   }
 
   function renderHome() {
     renderProgress();
     renderTaskList();
-    $$('#screen-home .segmented button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === ui.filter)));
-    $$('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.category === ui.category)));
-    if (segmentedEl) segmentedEl.style.setProperty('--seg-index', String(Math.max(0, FILTER_ORDER.indexOf(ui.filter))));
+    renderSegmented();
+    renderChips();
     if (searchEl.value !== ui.query) searchEl.value = ui.query;
-    sortEl.value = ui.sort;
+    if (sortEl.value !== ui.sort) sortEl.value = ui.sort;
   }
 
   /* ---------- task actions ---------- */
   const findTask = (id) => tasks.find((t) => t.id === id);
-  const rowFor = (id) => $$('.task', listEl).find((r) => r.dataset.id === id) || null;
+  const rowFor = (id) => {
+    const rows = listEl.children;
+    for (let i = 0; i < rows.length; i++) if (rows[i].dataset.id === id) return rows[i];
+    return null;
+  };
 
   function updateRow(row, t) {
     row.classList.toggle('is-done', t.completed);
@@ -458,7 +493,7 @@
     renderProgress();
 
     const row = rowFor(id);
-    const stillVisible = visibleTasks().some((v) => v.id === id);
+    const stillVisible = matchesFilters(t);
 
     if (nextTask) {
       lastNewId = nextTask.id;
@@ -481,7 +516,9 @@
     renderProgress();
 
     const finish = () => {
-      renderTaskList();
+      // Remove only this row instead of rebuilding the whole list.
+      if (row && row.parentNode === listEl) row.remove();
+      renderEmptyState(listEl.children.length === 0);
       showToast('Task deleted', {
         label: 'Undo',
         onClick: () => {
@@ -495,11 +532,8 @@
     };
 
     if (row && !reduceMotion.matches) {
-      row.style.height = row.getBoundingClientRect().height + 'px';
-      void row.offsetHeight;
       row.classList.add('is-leaving');
-      row.style.height = '0px';
-      setTimeout(finish, 230);
+      setTimeout(finish, 190);
     } else {
       finish();
     }
@@ -623,7 +657,7 @@
     formBody.scrollTop = 0;
     setTimeout(() => {
       if (ui.screen === 'form') fTitle.focus({ preventScroll: true });
-    }, 260);
+    }, 190);
   }
 
   function closeForm() {
@@ -687,6 +721,8 @@
     }
   });
 
+
+
   fTitle.addEventListener('input', clearTitleError);
 
   addStepBtn.addEventListener('click', addStep);
@@ -725,21 +761,33 @@
 
   $$('#screen-home .segmented button').forEach((btn) => {
     btn.addEventListener('click', () => {
-      ui.filter = btn.dataset.filter;
-      renderHome();
+      const next = btn.dataset.filter;
+      if (next === ui.filter) return;
+      ui.filter = next;
+      renderSegmented();
+      renderTaskList();
     });
   });
 
   $$('.chip').forEach((btn) => {
     btn.addEventListener('click', () => {
-      ui.category = btn.dataset.category;
-      renderHome();
+      if (ui.screen !== 'home') return;
+      const next = btn.dataset.category;
+      // Tap the active category again to show every category.
+      ui.category = next === ui.category && next !== 'all' ? 'all' : next;
+      renderChips();
+      renderTaskList();
     });
   });
 
+  let searchRaf = 0;
   searchEl.addEventListener('input', () => {
     ui.query = searchEl.value;
-    renderTaskList();
+    if (searchRaf) return;
+    searchRaf = requestAnimationFrame(() => {
+      searchRaf = 0;
+      renderTaskList();
+    });
   });
 
   sortEl.addEventListener('change', () => {
