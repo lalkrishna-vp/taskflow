@@ -113,7 +113,11 @@
         </div>
 
         <ul class="task-list" id="task-list" aria-label="Tasks"></ul>
-        <p class="empty" id="empty-state" hidden></p>
+        <div class="empty" id="empty-state" hidden>
+          <svg class="empty-logo" aria-hidden="true"><use href="#logo-pin"/></svg>
+          <p class="empty-title"></p>
+          <p class="empty-sub"></p>
+        </div>
       </div>
 
       <div class="bottom-bar">
@@ -181,9 +185,9 @@
           <fieldset class="field priority-field">
             <legend>Task priority</legend>
             <div class="priority-group">
-              <label class="check"><input type="checkbox" name="priority" value="high"><span>High</span></label>
-              <label class="check"><input type="checkbox" name="priority" value="medium"><span>Medium</span></label>
-              <label class="check"><input type="checkbox" name="priority" value="low"><span>Low</span></label>
+              <label class="priority-option pri-high"><input type="radio" name="priority" value="high"><span class="priority-pill"><i class="priority-dot"></i>High</span></label>
+              <label class="priority-option pri-medium"><input type="radio" name="priority" value="medium"><span class="priority-pill"><i class="priority-dot"></i>Medium</span></label>
+              <label class="priority-option pri-low"><input type="radio" name="priority" value="low"><span class="priority-pill"><i class="priority-dot"></i>Low</span></label>
             </div>
           </fieldset>
 
