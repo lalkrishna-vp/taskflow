@@ -36,10 +36,10 @@
   /* Motion: one soft easing family, short durations */
   --ease: cubic-bezier(.22, .61, .36, 1);
   --ease-soft: cubic-bezier(.33, .12, .25, 1);
-  --t-fast: 160ms;
-  --t-med: 260ms;
-  --t-slow: 380ms;
-  --t-logo: 560ms;
+  --t-fast: 140ms;
+  --t-med: 200ms;
+  --t-slow: 240ms;
+  --t-logo: 420ms;
 }
 
 [data-theme="dark"] {
@@ -82,13 +82,11 @@ body {
   font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  text-rendering: optimizeLegibility;
-  transition: background var(--t-slow) var(--ease), color var(--t-slow) var(--ease);
 }
 
 .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-.logo { display: block; color: var(--ink); transition: color var(--t-slow) var(--ease); }
+.logo { display: block; color: var(--ink); }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -105,14 +103,26 @@ body {
   overflow: hidden;
   box-shadow: var(--shadow);
   isolation: isolate;
-  transition: background var(--t-slow) var(--ease);
 }
 
 /* ---------- background decoration ---------- */
+/* Two ready-made pictures: the theme switch only flips which one is visible. */
 .bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.bg svg { display: block; width: 100%; height: 100%; }
-.bg .blob { fill: var(--blob); transition: fill var(--t-slow) var(--ease); }
-.bg .strokes { opacity: var(--strokes-op); transition: opacity var(--t-slow) var(--ease); }
+.bg-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bg-art-dark { opacity: 0; }
+[data-theme="dark"] .bg-art-light { opacity: 0; }
+[data-theme="dark"] .bg-art-dark { opacity: 1; }
 
 /* ---------- screens (calm fade + small lift) ---------- */
 .screen {
@@ -129,9 +139,9 @@ body {
   pointer-events: none;
   transform: translateY(6px);
   transition:
-    opacity var(--t-slow) var(--ease),
-    transform var(--t-slow) var(--ease),
-    visibility 0s linear var(--t-slow);
+    opacity var(--t-med) var(--ease),
+    transform var(--t-med) var(--ease),
+    visibility 0s linear var(--t-med);
 }
 .screen.is-active {
   opacity: 1;
@@ -139,12 +149,13 @@ body {
   pointer-events: auto;
   transform: none;
   transition:
-    opacity var(--t-slow) var(--ease),
-    transform var(--t-slow) var(--ease),
+    opacity var(--t-med) var(--ease),
+    transform var(--t-med) var(--ease),
     visibility 0s;
 }
 
 /* ---------- shared controls ---------- */
+button, input, select, textarea { touch-action: manipulation; }
 :where(button, input, select, textarea):focus-visible {
   outline: 2.5px solid var(--ink);
   outline-offset: 2px;
@@ -168,11 +179,10 @@ body {
   white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 1px 0 rgba(0, 0, 0, .22);
-  transition: transform var(--t-fast) var(--ease), filter var(--t-med) var(--ease),
-    background var(--t-slow) var(--ease), border-color var(--t-slow) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .btn:hover { filter: brightness(1.06); }
-.btn:active { transform: translateY(1px) scale(.985); filter: brightness(.96); }
+.btn:active { transform: translateY(1px) scale(.985); }
 
 .topbar {
   flex: none;
@@ -196,9 +206,9 @@ body {
   background: var(--toggle-bg);
   color: var(--toggle-ink);
   cursor: pointer;
-  transition: transform var(--t-fast) var(--ease), background var(--t-slow) var(--ease), color var(--t-slow) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
-.theme-toggle svg { width: 19px; height: 19px; fill: currentColor; transition: transform var(--t-med) var(--ease), opacity var(--t-med) var(--ease); }
+.theme-toggle svg { width: 19px; height: 19px; fill: currentColor; }
 .theme-toggle:hover { transform: scale(1.05); }
 .theme-toggle:active { transform: scale(.94); }
 .theme-toggle .icon-sun { display: none; }
@@ -265,10 +275,10 @@ body {
 
 /* Home is visible at once during the flight, but its parts wait for the logo. */
 .home.is-entering { opacity: 1; visibility: visible; transform: none; transition: none; }
-.home .brand, .home .theme-toggle { transition: opacity var(--t-med) var(--ease) 100ms; }
+.home .brand, .home .theme-toggle { transition: opacity var(--t-med) var(--ease) 70ms; }
 .home.is-entering .brand, .home.is-entering .theme-toggle { opacity: 0; transition: none; }
-.home .home-body, .home .bottom-bar { transition: opacity var(--t-slow) var(--ease) 90ms, transform var(--t-slow) var(--ease) 90ms; }
-.home .bottom-bar { transition-delay: 140ms; }
+.home .home-body, .home .bottom-bar { transition: opacity var(--t-med) var(--ease) 60ms, transform var(--t-med) var(--ease) 60ms; }
+.home .bottom-bar { transition-delay: 100ms; }
 .home.is-entering .home-body,
 .home.is-entering .bottom-bar {
   opacity: 0;
@@ -314,15 +324,16 @@ body {
   border: 1.5px solid var(--line);
   border-radius: 999px;
   overflow: hidden;
-  transition: border-color var(--t-slow) var(--ease);
 }
 .progress-track span {
   display: block;
-  width: 0%;
+  width: 100%;
   height: 100%;
   border-radius: 999px;
   background: var(--ink);
-  transition: width 460ms var(--ease-soft), background var(--t-slow) var(--ease);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 320ms var(--ease-soft);
 }
 .progress-label {
   font-family: "Courier Prime", "Courier New", monospace;
@@ -342,7 +353,6 @@ body {
   border: 1.5px solid var(--line);
   border-radius: 12px;
   background: var(--seg);
-  transition: background var(--t-slow) var(--ease), border-color var(--t-slow) var(--ease);
 }
 .segmented::before {
   content: "";
@@ -354,7 +364,7 @@ body {
   border-radius: 9px;
   background: var(--seg-active);
   transform: translateX(calc(var(--seg-index, 0) * 100%));
-  transition: transform 300ms var(--ease), background var(--t-slow) var(--ease);
+  transition: transform 240ms var(--ease);
 }
 .segmented button {
   position: relative;
@@ -371,7 +381,7 @@ body {
   white-space: nowrap;
   cursor: pointer;
   opacity: .86;
-  transition: opacity var(--t-med) var(--ease);
+  transition: opacity var(--t-fast) var(--ease);
 }
 .segmented button[aria-selected="true"] { opacity: 1; }
 .segmented button::after {
@@ -385,7 +395,7 @@ body {
   background: #fff;
   transform: translateX(-50%) scaleX(0);
   opacity: 0;
-  transition: transform 260ms var(--ease), opacity var(--t-med) var(--ease);
+  transition: transform 220ms var(--ease), opacity var(--t-fast) var(--ease);
 }
 .segmented button[aria-selected="true"]::after { transform: translateX(-50%) scaleX(1); opacity: 1; }
 
@@ -415,7 +425,6 @@ body {
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
-  transition: background var(--t-slow) var(--ease), border-color var(--t-slow) var(--ease);
 }
 .search input { width: 100%; padding: 0 12px 0 36px; }
 .search input::placeholder { color: var(--muted); font-weight: 500; opacity: .9; }
@@ -444,8 +453,7 @@ body {
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--t-med) var(--ease), color var(--t-med) var(--ease),
-    transform var(--t-fast) var(--ease), border-color var(--t-slow) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .chip:active { transform: scale(.96); }
 .chip[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
@@ -463,20 +471,16 @@ body {
   gap: 12px;
   padding: 11px 0;
 }
-.task.is-new { animation: task-in 340ms var(--ease) both; }
+.task.is-new { animation: task-in 220ms var(--ease) both; }
 @keyframes task-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 .task.is-leaving {
-  overflow: hidden;
   pointer-events: none;
-  height: 0 !important;
-  padding-top: 0;
-  padding-bottom: 0;
   opacity: 0;
-  transform: translateX(8px);
-  transition: height 230ms var(--ease), padding 230ms var(--ease), opacity 200ms var(--ease), transform 230ms var(--ease);
+  transform: translateX(14px);
+  transition: opacity 150ms var(--ease), transform 180ms var(--ease);
 }
 
 .task-check {
@@ -492,8 +496,7 @@ body {
   background: transparent;
   color: var(--line);
   cursor: pointer;
-  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease),
-    border-color var(--t-slow) var(--ease), color var(--t-slow) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .task-check svg {
   width: 15px;
@@ -519,7 +522,7 @@ body {
   line-height: 1.35;
   letter-spacing: -.005em;
   overflow-wrap: anywhere;
-  transition: opacity var(--t-med) var(--ease);
+  transition: opacity var(--t-fast) var(--ease);
 }
 .task.is-done .task-title { opacity: .58; text-decoration: line-through; text-decoration-thickness: 1.8px; }
 .task-desc {
@@ -582,7 +585,6 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: color var(--t-fast) var(--ease);
 }
 .steps-toggle:hover { color: var(--ink); }
 .steps-toggle svg {
@@ -604,7 +606,7 @@ body {
   padding: 0;
   list-style: none;
 }
-.steps-list.is-opening { animation: steps-in 240ms var(--ease) both; }
+.steps-list.is-opening { animation: steps-in 200ms var(--ease) both; }
 @keyframes steps-in {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
@@ -631,7 +633,7 @@ body {
   background: transparent;
   color: var(--line);
   cursor: pointer;
-  transition: transform var(--t-fast) var(--ease), border-color var(--t-slow) var(--ease), color var(--t-slow) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .step-check:active { transform: scale(.9); }
 .step-check svg {
@@ -648,7 +650,7 @@ body {
 }
 .step.is-done .step-check svg { opacity: 1; transform: scale(1); }
 .step.is-done .step-text { opacity: .55; text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.step-text { transition: opacity var(--t-med) var(--ease); }
+.step-text { transition: opacity var(--t-fast) var(--ease); }
 
 .task-actions { flex: none; display: flex; gap: 2px; margin-top: -3px; }
 .mini-btn {
@@ -662,7 +664,7 @@ body {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .mini-btn svg {
   width: 16px;
@@ -702,7 +704,7 @@ body {
   line-height: 1.55;
   color: var(--muted);
 }
-.empty.is-in { animation: empty-in 420ms var(--ease) both; }
+.empty.is-in { animation: empty-in 260ms var(--ease) both; }
 @keyframes empty-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
@@ -715,7 +717,6 @@ body {
   gap: 14px;
   padding: 10px 24px calc(16px + var(--safe-bottom));
   background: var(--bg);
-  transition: background var(--t-slow) var(--ease);
 }
 .bottom-bar .btn { flex: 1; min-width: 0; padding: 0 10px; }
 
@@ -741,7 +742,7 @@ body {
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), border-color var(--t-slow) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .back-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .back-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -774,7 +775,6 @@ fieldset.field { margin-inline: 0; padding: 0; border: none; }
   font-family: inherit;
   font-size: 15px;
   font-weight: 500;
-  transition: background var(--t-slow) var(--ease), border-color var(--t-slow) var(--ease);
 }
 .field input[type="text"],
 .field input[type="datetime-local"],
@@ -818,9 +818,7 @@ fieldset.field { margin-inline: 0; padding: 0; border: none; }
   font-weight: 700;
   letter-spacing: -.005em;
   white-space: nowrap;
-  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease),
-    border-color var(--t-fast) var(--ease), box-shadow var(--t-med) var(--ease),
-    transform var(--t-fast) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .priority-dot {
   flex: none;
@@ -857,7 +855,7 @@ fieldset.field { margin-inline: 0; padding: 0; border: none; }
   display: flex;
   align-items: center;
   gap: 8px;
-  animation: task-in 260ms var(--ease) both;
+  animation: task-in 200ms var(--ease) both;
 }
 .step-row input {
   flex: 1;
@@ -872,7 +870,6 @@ fieldset.field { margin-inline: 0; padding: 0; border: none; }
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
-  transition: background var(--t-slow) var(--ease), border-color var(--t-slow) var(--ease);
 }
 .step-remove {
   flex: none;
@@ -886,7 +883,7 @@ fieldset.field { margin-inline: 0; padding: 0; border: none; }
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .step-remove svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .step-remove:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--accent); }
@@ -902,7 +899,7 @@ fieldset.field { margin-inline: 0; padding: 0; border: none; }
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), border-color var(--t-slow) var(--ease);
+  transition: transform var(--t-fast) var(--ease);
 }
 .add-step:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .add-step:active { transform: scale(.97); }
@@ -931,7 +928,7 @@ fieldset.field { margin-inline: 0; padding: 0; border: none; }
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 12px);
-  transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease), background var(--t-slow) var(--ease);
+  transition: opacity var(--t-fast) var(--ease), transform var(--t-med) var(--ease);
 }
 .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .toast.is-visible { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }

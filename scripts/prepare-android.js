@@ -21,11 +21,14 @@ const styles = `<?xml version="1.0" encoding="utf-8"?>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <!-- No full-screen splash drawable here: Android 12+ draws the launcher icon on the
+         background color. Keeping a big splash image as the window background made it
+         show up again behind native dialogs (for example the sort drop-down). -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/taskflow_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
-        <item name="android:background">@drawable/splash</item>
+        <item name="android:windowBackground">@color/taskflow_bg</item>
     </style>
 </resources>
 `;

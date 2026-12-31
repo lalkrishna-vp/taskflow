@@ -1,10 +1,12 @@
 /* TaskFlow service worker: app shell cached for offline use. */
-const CACHE = 'taskflow-v5';
+const CACHE = 'taskflow-v6';
 const CORE = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './bg-light.webp',
+  './bg-dark.webp',
   './favicon.svg',
   './manifest.webmanifest',
   './icon-192.png',
