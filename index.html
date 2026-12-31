@@ -31,26 +31,10 @@
   </svg>
 
   <div class="app" id="app">
-    <!-- Decorative background: beige blob + white dry-brush strokes -->
+    <!-- Decorative background: beige blob + white dry-brush strokes (pre-rendered so the phone does not run SVG filters) -->
     <div class="bg" aria-hidden="true">
-      <svg viewBox="0 0 440 900" preserveAspectRatio="xMidYMin slice" focusable="false">
-        <defs>
-          <filter id="blob-rough" x="-22%" y="-22%" width="144%" height="144%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.014 0.03" numOctaves="2" seed="11" result="n"/>
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G"/>
-          </filter>
-          <filter id="dry-brush" x="-25%" y="-45%" width="150%" height="190%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.2" numOctaves="2" seed="4" result="n"/>
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="24" xChannelSelector="R" yChannelSelector="G"/>
-          </filter>
-        </defs>
-        <path class="blob" filter="url(#blob-rough)" d="M 328 -30 L 470 -30 L 470 300 C 440 322 405 320 368 306 C 338 295 306 300 288 276 C 266 248 274 214 268 182 C 262 138 280 96 298 58 C 310 33 318 4 328 -30 Z"/>
-        <g class="strokes" filter="url(#dry-brush)" fill="none" stroke="#ffffff" stroke-linecap="round">
-          <path d="M 10 590 C 150 548 300 470 455 356" stroke-width="64"/>
-          <path d="M -30 730 C 130 668 300 590 472 492" stroke-width="92"/>
-          <path d="M 120 850 C 230 796 330 730 462 646" stroke-width="46"/>
-        </g>
-      </svg>
+      <img class="bg-art bg-art-light" src="bg-light.webp" alt="" draggable="false" decoding="async">
+      <img class="bg-art bg-art-dark" src="bg-dark.webp" alt="" draggable="false" decoding="async">
     </div>
 
     <!-- ===== Welcome ===== -->
