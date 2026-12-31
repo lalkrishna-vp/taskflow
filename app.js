@@ -100,39 +100,6 @@
     };
   }
 
-  function seedTasks() {
-    const base = new Date();
-    base.setHours(0, 0, 0, 0);
-    const at = (h, m = 0) => {
-      const d = new Date(base);
-      d.setHours(h, m, 0, 0);
-      return toLocalInput(d);
-    };
-    const rows = [
-      ['Wake up Early', at(6), 'high', 'Personal'],
-      ['Work out a bit', at(7), 'high', 'Personal'],
-      ['Study for 45 min', at(7, 45), 'high', 'Study'],
-      ['Go to college', at(9), 'medium', 'Study'],
-      ['Submit all assignments Due', at(17), 'medium', 'Projects'],
-      ['Have proper food', at(21), 'medium', 'Personal'],
-      ['Go to Gym', at(19), 'low', 'Personal']
-    ];
-    const now = Date.now();
-    return rows.map(([title, due, priority, category], i) => ({
-      id: 'seed-' + (i + 1),
-      title,
-      description: '',
-      due,
-      priority,
-      category,
-      repeat: 'none',
-      steps: [],
-      completed: false,
-      createdAt: now - (rows.length - i) * 60000,
-      completedAt: null
-    }));
-  }
-
   function saveTasks(list = tasks) {
     try {
       localStorage.setItem(TASKS_KEY, JSON.stringify(list));
@@ -141,19 +108,30 @@
     }
   }
 
+  // Sample tasks from older builds. A fresh start must be empty; remove only these
+  // exact preset tasks from saved data and keep everything the user typed.
+  const SAMPLE_TASKS = {
+    'Wake up Early': 1,
+    'Work out a bit': 2,
+    'Study for 45 min': 3,
+    'Go to college': 4,
+    'Submit all assignments Due': 5,
+    'Have proper food': 6,
+    'Go to Gym': 7
+  };
+  const isSampleTask = (t) =>
+    SAMPLE_TASKS[t.title] !== undefined && t.id === 'seed-' + SAMPLE_TASKS[t.title];
+
   function loadTasks() {
     try {
       const raw = localStorage.getItem(TASKS_KEY);
-      if (raw === null) {
-        const seeded = seedTasks();
-        saveTasks(seeded);
-        return seeded;
-      }
+      if (raw === null) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string')
-        .map(normalizeTask);
+      const valid = parsed.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string');
+      const kept = valid.filter((t) => !isSampleTask(t)).map(normalizeTask);
+      if (kept.length !== valid.length) saveTasks(kept);
+      return kept;
     } catch (err) {
       console.warn('TaskFlow: could not read saved tasks', err);
       return [];
@@ -417,9 +395,16 @@
     const isEmpty = items.length === 0;
     emptyEl.hidden = !isEmpty;
     if (isEmpty) {
-      emptyEl.textContent = tasks.length === 0
-        ? 'No tasks yet. Tap + New Task to add your first one.'
-        : 'No tasks match this view. Try another filter or search.';
+      const none = tasks.length === 0;
+      $('.empty-title', emptyEl).textContent = none ? 'Nothing here yet.' : 'No tasks match this view.';
+      $('.empty-sub', emptyEl).textContent = none
+        ? 'Tap + New Task to write down your first one.'
+        : 'Try another filter or search.';
+      emptyEl.classList.remove('is-in');
+      if (none) {
+        void emptyEl.offsetWidth;
+        emptyEl.classList.add('is-in');
+      }
     }
   }
 
@@ -700,16 +685,6 @@
       showToast('Task created');
       setTimeout(checkReminders, 1200);
     }
-  });
-
-  priorityInputs.forEach((input) => {
-    input.addEventListener('change', () => {
-      if (input.checked) {
-        priorityInputs.forEach((other) => { if (other !== input) other.checked = false; });
-      } else if (!checkedPriority()) {
-        input.checked = true;
-      }
-    });
   });
 
   fTitle.addEventListener('input', clearTitleError);
