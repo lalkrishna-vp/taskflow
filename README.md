@@ -60,7 +60,7 @@ Then open <http://localhost:3000>.
 
 ## Data
 
-Tasks, steps, and the theme choice stay on the device in `localStorage`. The first visit starts with sample tasks from the design.
+Tasks, steps, and the theme choice stay on the device in `localStorage`. A fresh start is empty; sample tasks from older builds are removed on load.
 
 ## Roadmap ideas
 

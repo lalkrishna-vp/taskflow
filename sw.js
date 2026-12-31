@@ -1,5 +1,5 @@
 /* TaskFlow service worker: app shell cached for offline use. */
-const CACHE = 'taskflow-v4';
+const CACHE = 'taskflow-v5';
 const CORE = [
   './',
   './index.html',
